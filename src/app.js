@@ -404,7 +404,7 @@ function jump(i) {
   go(0);
   save();
 }
-async function branch(v = d, ask = true) {
+async function branch(v = d) {
   let n = await ask("نام درفت تازه", "درفت " + fa(p.drafts.length + 1));
   if (!n) return;
   seal();
