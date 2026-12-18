@@ -1,4 +1,4 @@
-import { seed, cats, upgrade } from "./seeds";
+import { seed, cats, upgrade, compose, templateText } from "./seeds";
 import { start, locked, save, refresh, local, logout, discard } from "./store";
 import { trail, empty, align, back, stamp, clip } from "./trace";
 import { makeEditor } from "./editor";
@@ -1863,7 +1863,7 @@ function prompts() {
         "<select id=kind>" +
         options(types, roleOf(t || { name: "" })) +
         "</select>" +
-        ta("temp", t?.text, 12) +
+        ta("temp", templateText(t?.text ?? ""), 12) +
         b("ذخیره", "", () => put(i)) +
         b("نسخهٔ جدید", "", () => put(-1)),
     );
@@ -1932,13 +1932,14 @@ function prompts() {
   let readMode = a !== z ? "انتخاب" : "کل درفت";
   function fill() {
     slots.forEach((n, i) => (vals[n] = $("v" + i).value));
-    let s = [
+    let parts = [
         ...Array.from(
           document.querySelectorAll(".add:checked"),
-          (x) => data.prompts[x.value].text,
+          (x) => data.prompts[x.value],
         ),
-        data.prompts[idx].text,
-      ].join("\n\n"),
+        current,
+      ],
+      s = parts.map((t) => templateText(t.text)).join("\n\n"),
       names = [
         ...new Set(Array.from(s.matchAll(/{{([^{}]+)}}/g), (m) => m[1])),
       ];
@@ -1973,11 +1974,12 @@ function prompts() {
         $("v" + slots.indexOf("خوانش")).value = reads[readMode];
         update();
       };
-    const update = () =>
-      ($("out").value = s.replace(
-        /{{([^{}]+)}}/g,
-        (_, n) => $("v" + names.indexOf(n)).value,
-      ));
+    const update = () => {
+      $("out").value = compose(
+        parts,
+        Object.fromEntries(names.map((n, i) => [n, $("v" + i).value])),
+      );
+    };
     $("slots").oninput = $("slots").onchange = update;
     const mode = $("v" + names.indexOf("اختیار")),
       variety = $("v" + names.indexOf("تنوع"));
